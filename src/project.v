@@ -9,7 +9,7 @@
 // The artwork is a 480x480 square centred on the screen (x offset 80).
 // Colour is 2 bits per channel (64 colours), so the palette is an approximation of the original.
 
-module tt_um_w4773n_verilog2(
+module tt_um_vga_example(
   input  wire [7:0] ui_in,    // Dedicated inputs
   output wire [7:0] uo_out,   // Dedicated outputs
   input  wire [7:0] uio_in,   // IOs: Input path
@@ -72,18 +72,122 @@ module tt_um_w4773n_verilog2(
   // Helper functions
   // ---------------------------------------------------------------------------
 
-  // 0 = outside, 1 = outline ring, 2 = filled interior of an axis-aligned ellipse
-  function [1:0] ell;
-    input integer px, py, cx, cy, rx, ry;
-    integer q;
+  // Absolute difference for the ellipse lookup. All coordinates are 10-bit
+  // unsigned screen coordinates, avoiding the original 32-bit signed math.
+  function [9:0] absdiff10;
+    input [9:0] a, b;
     begin
-      if (iabs(px-cx) > rx || iabs(py-cy) > ry) ell = 2'd0;
-      else begin
-        q = (px-cx)*(px-cx)*(65536/(rx*rx)) + (py-cy)*(py-cy)*(65536/(ry*ry));
-        if      (q < 57000) ell = 2'd2;
-        else if (q < 65536) ell = 2'd1;
-        else                ell = 2'd0;
-      end
+      absdiff10 = (a >= b) ? (a - b) : (b - a);
+    end
+  endfunction
+
+  // Exact ellipse classification on the 8x8 coordinate grid used by the
+  // artwork. The original quadratic equation is replaced by row thresholds.
+  // This removes the multipliers and wide integer arithmetic from synthesis.
+  // shape: 0=feet, 1=arms, 2=left sprout leaf, 3=right sprout leaf, 4=body.
+  function [1:0] ell_lut;
+    input [9:0] dx, dy;
+    input [2:0] shape;
+    begin
+      ell_lut = 2'd0;
+      case (shape)
+        3'd0: begin
+          case (dy)
+            10'd4: begin
+              if (dx <= 10'd20) ell_lut = 2'd2;
+              else if (dx <= 10'd20) ell_lut = 2'd1;
+            end
+            default: ell_lut = 2'd0;
+          endcase
+        end
+        3'd1: begin
+          case (dy)
+            10'd0: begin
+              if (dx <= 10'd14) ell_lut = 2'd2;
+              else if (dx <= 10'd14) ell_lut = 2'd1;
+            end
+            10'd8: begin
+              if (dx <= 10'd10) ell_lut = 2'd2;
+              else if (dx <= 10'd14) ell_lut = 2'd1;
+            end
+            10'd16: begin
+              if (dx <= 10'd6) ell_lut = 2'd2;
+              else if (dx <= 10'd10) ell_lut = 2'd1;
+            end
+            default: ell_lut = 2'd0;
+          endcase
+        end
+        3'd2: begin
+          case (dy)
+            10'd4: begin
+              if (dx <= 10'd12) ell_lut = 2'd2;
+              else if (dx <= 10'd12) ell_lut = 2'd1;
+            end
+            default: ell_lut = 2'd0;
+          endcase
+        end
+        3'd3: begin
+          case (dy)
+            10'd0: begin
+              if (dx <= 10'd13) ell_lut = 2'd2;
+              else if (dx <= 10'd13) ell_lut = 2'd1;
+            end
+            10'd8: begin
+            end
+            default: ell_lut = 2'd0;
+          endcase
+        end
+        3'd4: begin
+          case (dy)
+            10'd4: begin
+              if (dx <= 10'd92) ell_lut = 2'd2;
+              else if (dx <= 10'd100) ell_lut = 2'd1;
+            end
+            10'd12: begin
+              if (dx <= 10'd92) ell_lut = 2'd2;
+              else if (dx <= 10'd100) ell_lut = 2'd1;
+            end
+            10'd20: begin
+              if (dx <= 10'd92) ell_lut = 2'd2;
+              else if (dx <= 10'd100) ell_lut = 2'd1;
+            end
+            10'd28: begin
+              if (dx <= 10'd84) ell_lut = 2'd2;
+              else if (dx <= 10'd92) ell_lut = 2'd1;
+            end
+            10'd36: begin
+              if (dx <= 10'd84) ell_lut = 2'd2;
+              else if (dx <= 10'd92) ell_lut = 2'd1;
+            end
+            10'd44: begin
+              if (dx <= 10'd76) ell_lut = 2'd2;
+              else if (dx <= 10'd84) ell_lut = 2'd1;
+            end
+            10'd52: begin
+              if (dx <= 10'd76) ell_lut = 2'd2;
+              else if (dx <= 10'd84) ell_lut = 2'd1;
+            end
+            10'd60: begin
+              if (dx <= 10'd68) ell_lut = 2'd2;
+              else if (dx <= 10'd76) ell_lut = 2'd1;
+            end
+            10'd68: begin
+              if (dx <= 10'd52) ell_lut = 2'd2;
+              else if (dx <= 10'd68) ell_lut = 2'd1;
+            end
+            10'd76: begin
+              if (dx <= 10'd36) ell_lut = 2'd2;
+              else if (dx <= 10'd52) ell_lut = 2'd1;
+            end
+            10'd84: begin
+              if (dx <= 10'd4) ell_lut = 2'd2;
+              else if (dx <= 10'd36) ell_lut = 2'd1;
+            end
+            default: ell_lut = 2'd0;
+          endcase
+        end
+        default: ell_lut = 2'd0;
+      endcase
     end
   endfunction
 
@@ -260,7 +364,8 @@ module tt_um_w4773n_verilog2(
   reg [5:0] rgb;
   integer   x, y;     // artwork coordinates (0..479 square)
   reg [1:0] e;
-  integer   xq, yq;   // coordinates snapped to 8x8 blocks for the pixel-art look
+  integer   xq, yq;   // artwork coordinates, retained for the rectangle tests
+  reg [9:0] xq_s, yq_s; // snapped screen coordinates (unsigned)
 
   always @* begin
     x = pix_x;
@@ -284,30 +389,32 @@ module tt_um_w4773n_verilog2(
     if (heart((x-225) >>> 1, (y-124) >>> 1)) rgb = C_BLUE_L;
 
     // ---- original character: pixel-art sleepy blob with a leaf sprout ----
-    xq = (x & ~7) + 4;
-    yq = (y & ~7) + 4;
+    xq_s = (pix_x & 10'h3F8) + 10'd4;
+    yq_s = (pix_y & 10'h3F8) + 10'd4;
+    xq = xq_s - 10'd80;
+    yq = yq_s;
 
     // feet
-    e = ell(xq,yq,200,352,24,11);
+    e = ell_lut(absdiff10(xq_s,10'd280), absdiff10(yq_s,10'd352), 3'd0);
     if (e == 2) rgb = C_CREAM; else if (e == 1) rgb = C_OUT;
-    e = ell(xq,yq,280,352,24,11);
+    e = ell_lut(absdiff10(xq_s,10'd360), absdiff10(yq_s,10'd352), 3'd0);
     if (e == 2) rgb = C_CREAM; else if (e == 1) rgb = C_OUT;
 
     // arms
-    e = ell(xq,yq,138,292,16,22);
+    e = ell_lut(absdiff10(xq_s,10'd218), absdiff10(yq_s,10'd292), 3'd1);
     if (e == 2) rgb = C_CREAM; else if (e == 1) rgb = C_OUT;
-    e = ell(xq,yq,342,292,16,22);
+    e = ell_lut(absdiff10(xq_s,10'd422), absdiff10(yq_s,10'd292), 3'd1);
     if (e == 2) rgb = C_CREAM; else if (e == 1) rgb = C_OUT;
 
     // sprout
     if (box(xq,yq,232,176,248,192)) rgb = C_GREEN;
-    e = ell(xq,yq,224,168,17,8);
+    e = ell_lut(absdiff10(xq_s,10'd304), absdiff10(yq_s,10'd168), 3'd2);
     if (e != 0) rgb = C_GREEN;
-    e = ell(xq,yq,257,164,17,8);
+    e = ell_lut(absdiff10(xq_s,10'd337), absdiff10(yq_s,10'd164), 3'd3);
     if (e != 0) rgb = C_GREEN;
 
     // body
-    e = ell(xq,yq,240,272,104,86);
+    e = ell_lut(absdiff10(xq_s,10'd320), absdiff10(yq_s,10'd272), 3'd4);
     if (e == 2) rgb = C_CREAM; else if (e == 1) rgb = C_OUT;
 
     // sleepy face
