@@ -9,7 +9,7 @@
 // The artwork is a 480x480 square centred on the screen (x offset 80).
 // Colour is 2 bits per channel (64 colours), so the palette is an approximation of the original.
 
-module tt_um_vga_example(
+module tt_um_w4773n_verilog2(
   input  wire [7:0] ui_in,    // Dedicated inputs
   output wire [7:0] uo_out,   // Dedicated outputs
   input  wire [7:0] uio_in,   // IOs: Input path
