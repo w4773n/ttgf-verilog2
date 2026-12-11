@@ -348,7 +348,13 @@ module tt_um_w4773n_verilog2(
   wire [9:0]  v1   = pix_y - 10'd220;
   wire [2:0]  col1 = u1[3:1];
   wire [4:0]  g1   = glyph(ch1(u1[7:4]), v1[3:1]);
-  wire        txt1 = in1 && (col1 < 3'd5) && g1[4-col1];
+  wire bit1 =
+    (col1 == 0) ? g1[4] :
+    (col1 == 1) ? g1[3] :
+    (col1 == 2) ? g1[2] :
+    (col1 == 3) ? g1[1] :
+                  g1[0];
+  wire        txt1 = in1 && (col1 < 3'd5) && bit1;
 
   // Line 2: "are still productive." (21 chars, x 152..487, y 89..102)
   wire        in2  = (pix_x >= 10'd152) && (pix_x < 10'd488) && (pix_y >= 10'd247) && (pix_y < 10'd261);
@@ -356,7 +362,13 @@ module tt_um_w4773n_verilog2(
   wire [9:0]  v2   = pix_y - 10'd247;
   wire [2:0]  col2 = u2[3:1];
   wire [4:0]  g2   = glyph(ch2(u2[8:4]), v2[3:1]);
-  wire        txt2 = in2 && (col2 < 3'd5) && g2[4-col2];
+  wire bit2 =
+    (col2 == 0) ? g2[4] :
+    (col2 == 1) ? g2[3] :
+    (col2 == 2) ? g2[2] :
+    (col2 == 3) ? g2[1] :
+                  g2[0];
+  wire        txt2 = in2 && (col2 < 3'd5) && bit2;
 
   // ---------------------------------------------------------------------------
   // Scene
