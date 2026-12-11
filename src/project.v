@@ -424,10 +424,6 @@ module tt_um_w4773n_verilog2(
     if (box(xq,yq,280,280,312,296)) rgb = C_PINK;           // right cheek
     if (box(xq,yq,232,288,248,296)) rgb = C_OUT;            // mouth
 
-    // floating "z z"
-    if (zpix(x,y,322,150,2)) rgb = C_BLUE_M;
-    if (zpix(x,y,362,118,3)) rgb = C_BLUE_M;
-
     // ---- text on top ----
     if (txt1 || txt2) rgb = C_TEXT;
   end
