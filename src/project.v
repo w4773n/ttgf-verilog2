@@ -81,9 +81,11 @@ module tt_um_w4773n_verilog2(
     end
   endfunction
 
-  // Exact ellipse classification on the 8x8 coordinate grid used by the
-  // artwork. The original quadratic equation is replaced by row thresholds.
-  // This removes the multipliers and wide integer arithmetic from synthesis.
+  // Ellipse classification on the 8x8 snapped coordinate grid.
+  // Thresholds below are derived from the original ell() equation:
+  // q = dx*dx*(65536/(rx*rx)) + dy*dy*(65536/(ry*ry)).
+  // q < 57000 is fill; q < 65536 is outline.
+  // This avoids multipliers while preserving the original sampled pixels.
   // shape: 0=feet, 1=arms, 2=left sprout leaf, 3=right sprout leaf, 4=body.
   function [1:0] ell_lut;
     input [9:0] dx, dy;
@@ -91,98 +93,58 @@ module tt_um_w4773n_verilog2(
     begin
       ell_lut = 2'd0;
       case (shape)
-        3'd0: begin
-          case (dy)
-            10'd4: begin
-              if (dx <= 10'd20) ell_lut = 2'd2;
-              else if (dx <= 10'd20) ell_lut = 2'd1;
-            end
-            default: ell_lut = 2'd0;
-          endcase
+        3'd0: begin // feet: rx=24, ry=11; reachable dy=4
+          if (dy == 10'd4) begin
+            if      (dx <= 10'd20) ell_lut = 2'd2;
+            else if (dx <= 10'd22) ell_lut = 2'd1;
+          end
         end
-        3'd1: begin
+        3'd1: begin // arms: rx=16, ry=22
           case (dy)
             10'd0: begin
-              if (dx <= 10'd14) ell_lut = 2'd2;
-              else if (dx <= 10'd14) ell_lut = 2'd1;
+              if      (dx <= 10'd14) ell_lut = 2'd2;
+              else if (dx <= 10'd15) ell_lut = 2'd1;
             end
             10'd8: begin
-              if (dx <= 10'd10) ell_lut = 2'd2;
+              if      (dx <= 10'd13) ell_lut = 2'd2;
               else if (dx <= 10'd14) ell_lut = 2'd1;
             end
             10'd16: begin
-              if (dx <= 10'd6) ell_lut = 2'd2;
+              if      (dx <= 10'd9) ell_lut = 2'd2;
               else if (dx <= 10'd10) ell_lut = 2'd1;
             end
             default: ell_lut = 2'd0;
           endcase
         end
-        3'd2: begin
-          case (dy)
-            10'd4: begin
-              if (dx <= 10'd12) ell_lut = 2'd2;
-              else if (dx <= 10'd12) ell_lut = 2'd1;
-            end
-            default: ell_lut = 2'd0;
-          endcase
+        3'd2: begin // left sprout leaf: rx=17, ry=8; reachable dy=4
+          if (dy == 10'd4) begin
+            if      (dx <= 10'd13) ell_lut = 2'd2;
+            else if (dx <= 10'd14) ell_lut = 2'd1;
+          end
         end
-        3'd3: begin
+        3'd3: begin // right sprout leaf: rx=17, ry=8
           case (dy)
             10'd0: begin
-              if (dx <= 10'd13) ell_lut = 2'd2;
-              else if (dx <= 10'd13) ell_lut = 2'd1;
+              if      (dx <= 10'd15) ell_lut = 2'd2;
+              else if (dx <= 10'd17) ell_lut = 2'd1;
             end
-            10'd8: begin
-            end
+            // At dy=8 the original strict q<65536 test is false.
             default: ell_lut = 2'd0;
           endcase
         end
-        3'd4: begin
+        3'd4: begin // body: rx=104, ry=86
           case (dy)
-            10'd4: begin
-              if (dx <= 10'd92) ell_lut = 2'd2;
-              else if (dx <= 10'd100) ell_lut = 2'd1;
-            end
-            10'd12: begin
-              if (dx <= 10'd92) ell_lut = 2'd2;
-              else if (dx <= 10'd100) ell_lut = 2'd1;
-            end
-            10'd20: begin
-              if (dx <= 10'd92) ell_lut = 2'd2;
-              else if (dx <= 10'd100) ell_lut = 2'd1;
-            end
-            10'd28: begin
-              if (dx <= 10'd84) ell_lut = 2'd2;
-              else if (dx <= 10'd92) ell_lut = 2'd1;
-            end
-            10'd36: begin
-              if (dx <= 10'd84) ell_lut = 2'd2;
-              else if (dx <= 10'd92) ell_lut = 2'd1;
-            end
-            10'd44: begin
-              if (dx <= 10'd76) ell_lut = 2'd2;
-              else if (dx <= 10'd84) ell_lut = 2'd1;
-            end
-            10'd52: begin
-              if (dx <= 10'd76) ell_lut = 2'd2;
-              else if (dx <= 10'd84) ell_lut = 2'd1;
-            end
-            10'd60: begin
-              if (dx <= 10'd68) ell_lut = 2'd2;
-              else if (dx <= 10'd76) ell_lut = 2'd1;
-            end
-            10'd68: begin
-              if (dx <= 10'd52) ell_lut = 2'd2;
-              else if (dx <= 10'd68) ell_lut = 2'd1;
-            end
-            10'd76: begin
-              if (dx <= 10'd36) ell_lut = 2'd2;
-              else if (dx <= 10'd52) ell_lut = 2'd1;
-            end
-            10'd84: begin
-              if (dx <= 10'd4) ell_lut = 2'd2;
-              else if (dx <= 10'd36) ell_lut = 2'd1;
-            end
+            10'd4:  begin if      (dx <= 10'd97) ell_lut = 2'd2; else if (dx <= 10'd104) ell_lut = 2'd1; end
+            10'd12: begin if      (dx <= 10'd96) ell_lut = 2'd2; else if (dx <= 10'd103) ell_lut = 2'd1; end
+            10'd20: begin if      (dx <= 10'd94) ell_lut = 2'd2; else if (dx <= 10'd101) ell_lut = 2'd1; end
+            10'd28: begin if      (dx <= 10'd91) ell_lut = 2'd2; else if (dx <= 10'd99)  ell_lut = 2'd1; end
+            10'd36: begin if      (dx <= 10'd88) ell_lut = 2'd2; else if (dx <= 10'd95)  ell_lut = 2'd1; end
+            10'd44: begin if      (dx <= 10'd83) ell_lut = 2'd2; else if (dx <= 10'd91)  ell_lut = 2'd1; end
+            10'd52: begin if      (dx <= 10'd76) ell_lut = 2'd2; else if (dx <= 10'd85)  ell_lut = 2'd1; end
+            10'd60: begin if      (dx <= 10'd68) ell_lut = 2'd2; else if (dx <= 10'd78)  ell_lut = 2'd1; end
+            10'd68: begin if      (dx <= 10'd57) ell_lut = 2'd2; else if (dx <= 10'd68)  ell_lut = 2'd1; end
+            10'd76: begin if      (dx <= 10'd42) ell_lut = 2'd2; else if (dx <= 10'd56)  ell_lut = 2'd1; end
+            10'd84: begin if      (dx <= 10'd9)  ell_lut = 2'd2; else if (dx <= 10'd38)  ell_lut = 2'd1; end
             default: ell_lut = 2'd0;
           endcase
         end
