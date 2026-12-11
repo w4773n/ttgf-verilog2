@@ -9,7 +9,7 @@
 // The artwork is a 480x480 square centred on the screen (x offset 80).
 // Colour is 2 bits per channel (64 colours), so the palette is an approximation of the original.
 
-module tt_um_w4773n_verilog2(
+module tt_um_vga_example(
   input  wire [7:0] ui_in,    // Dedicated inputs
   output wire [7:0] uo_out,   // Dedicated outputs
   input  wire [7:0] uio_in,   // IOs: Input path
@@ -56,12 +56,12 @@ module tt_um_w4773n_verilog2(
   // ---------------------------------------------------------------------------
   // Palette  {R,G,B}, 2 bits each
   // ---------------------------------------------------------------------------
-  localparam [5:0] C_BG     = 6'b10_11_11; // pale sky blue
+  localparam [5:0] C_BG     = 6'b00_00_00; // pale sky blue
   localparam [5:0] C_WHITE  = 6'b11_11_11;
   localparam [5:0] C_OUT    = 6'b01_01_10; // grey-blue outline
   localparam [5:0] C_BLUE_L = 6'b10_10_11; // light periwinkle (pillow, plaid, hearts)
   localparam [5:0] C_BLUE_M = 6'b01_10_11; // medium blue (eyes, mug, tulip)
-  localparam [5:0] C_TEXT   = 6'b01_01_01; // dark slate text
+  localparam [5:0] C_TEXT   = 6'b11_11_11; // dark slate text
   localparam [5:0] C_PINK   = 6'b11_10_10; // cheeks
   localparam [5:0] C_GRAY   = 6'b10_10_10;
   localparam [5:0] C_YELLOW = 6'b11_11_01; // duck sticker
@@ -418,8 +418,8 @@ module tt_um_w4773n_verilog2(
     if (e == 2) rgb = C_CREAM; else if (e == 1) rgb = C_OUT;
 
     // sleepy face
-    if (box(xq,yq,192,264,216,272)) rgb = C_TEXT;           // left closed eye
-    if (box(xq,yq,264,264,288,272)) rgb = C_TEXT;           // right closed eye
+    if (box(xq,yq,192,264,216,272)) rgb = C_BG;           // left closed eye
+    if (box(xq,yq,264,264,288,272)) rgb = C_BG;           // right closed eye
     if (box(xq,yq,168,280,200,296)) rgb = C_PINK;           // left cheek
     if (box(xq,yq,280,280,312,296)) rgb = C_PINK;           // right cheek
     if (box(xq,yq,232,288,248,296)) rgb = C_OUT;            // mouth
